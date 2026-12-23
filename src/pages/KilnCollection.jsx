@@ -11,6 +11,7 @@ import Reveal from '../components/Reveal.jsx'
 import { ScrollToTop } from '../components/StoreLayout.jsx'
 import { useStore } from '../store/context.js'
 import { isEmail } from '../utils.js'
+import { api } from '../api.js'
 
 const signatureIds = ['dandy-chair', 'lucy-lamp', 'poplar-suede-sofa']
 
@@ -27,6 +28,7 @@ export default function KilnCollection() {
   const [email, setEmail] = useState('')
   const [invalid, setInvalid] = useState(false)
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const pieces = signatureIds.map(getProduct).filter(Boolean)
 
@@ -54,8 +56,15 @@ export default function KilnCollection() {
       setInvalid(true)
       return
     }
-    setSent(true)
-    notify('Invitation requested — we will email you a viewing slot.', 'success')
+    setSending(true)
+    api
+      .sendMessage({ type: 'showroom', email })
+      .then(() => {
+        setSent(true)
+        notify('Invitation requested — we will email you a viewing slot.', 'success')
+      })
+      .catch((error) => notify(error.message))
+      .finally(() => setSending(false))
   }
 
   return (
@@ -174,7 +183,9 @@ export default function KilnCollection() {
                     aria-label="Email address"
                   />
                 </div>
-                <button className="btn btn-primary">Request invitation</button>
+                <button className="btn btn-primary" disabled={sending}>
+                  {sending ? 'Sending…' : 'Request invitation'}
+                </button>
               </form>
             )}
             {invalid && <p className="form-error">Please enter a valid email address.</p>}

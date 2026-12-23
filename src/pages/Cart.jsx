@@ -8,13 +8,30 @@ import { useStore } from '../store/context.js'
 import { formatPrice, isEmail } from '../utils.js'
 
 export default function Cart() {
-  const { cartLines, subtotal, setQty, removeFromCart, checkout, products } = useStore()
+  const { cartLines, subtotal, discount, total, promo, applyPromo, clearPromo, setQty, removeFromCart, checkout, products, notify } = useStore()
   const [leaving, setLeaving] = useState([])
   const [open, setOpen] = useState(false)
   const [order, setOrder] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', address: '' })
   const [errors, setErrors] = useState({})
   const [placing, setPlacing] = useState(false)
+  const [orderError, setOrderError] = useState('')
+  const [code, setCode] = useState('')
+  const [codeState, setCodeState] = useState({ checking: false, error: '' })
+
+  const submitCode = async (e) => {
+    e.preventDefault()
+    if (!code.trim()) return
+    setCodeState({ checking: true, error: '' })
+    try {
+      const result = await applyPromo(code.trim())
+      setCode('')
+      setCodeState({ checking: false, error: '' })
+      notify(`${result.code} applied — ${result.percent}% off`, 'success')
+    } catch (error) {
+      setCodeState({ checking: false, error: error.message })
+    }
+  }
 
   const remove = (id) => {
     setLeaving((l) => [...l, id])
@@ -35,10 +52,11 @@ export default function Cart() {
     setErrors(next)
     if (Object.values(next).some(Boolean)) return
     setPlacing(true)
-    setTimeout(() => {
-      setOrder(checkout(form.name.trim()))
-      setPlacing(false)
-    }, 800)
+    setOrderError('')
+    checkout({ name: form.name.trim(), email: form.email.trim(), address: form.address.trim() })
+      .then(setOrder)
+      .catch((error) => setOrderError(error.message))
+      .finally(() => setPlacing(false))
   }
 
   const closeModal = () => {
@@ -122,11 +140,42 @@ export default function Cart() {
               <dt>Studio delivery</dt>
               <dd className="brand-text">Complimentary</dd>
             </div>
+            {promo && (
+              <div className="summary-discount">
+                <dt>
+                  Code <strong>{promo.code}</strong> ({promo.percent}%)
+                  <button type="button" className="text-btn" onClick={clearPromo}>
+                    Remove
+                  </button>
+                </dt>
+                <dd>−{formatPrice(discount)}</dd>
+              </div>
+            )}
             <div className="summary-total">
               <dt>Total</dt>
-              <dd>{formatPrice(subtotal)}</dd>
+              <dd>{formatPrice(total)}</dd>
             </div>
           </dl>
+          {!promo && (
+            <form className="promo-form" onSubmit={submitCode} noValidate>
+              <div className={`field ${codeState.error ? 'is-invalid' : ''}`}>
+                <input
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value.toUpperCase())
+                    setCodeState({ checking: false, error: '' })
+                  }}
+                  placeholder="Promo code"
+                  aria-label="Promo code"
+                  maxLength={20}
+                />
+              </div>
+              <button className="btn btn-light" disabled={codeState.checking || !code.trim()}>
+                {codeState.checking ? '…' : 'Apply'}
+              </button>
+              {codeState.error && <p className="form-error">{codeState.error}</p>}
+            </form>
+          )}
           <p className="muted summary-note">Taxes and next-day recycled packaging included at checkout.</p>
           <button type="button" className="btn btn-primary btn-block" onClick={() => setOpen(true)} disabled={!cartLines.length}>
             Proceed to checkout
@@ -170,9 +219,14 @@ export default function Cart() {
               </div>
             </label>
             <div className="checkout-total">
-              <span>Total</span>
-              <strong>{formatPrice(subtotal)}</strong>
+              <span>Total{promo ? ` (with ${promo.code})` : ''}</span>
+              <strong>{formatPrice(total)}</strong>
             </div>
+            {orderError && (
+              <p className="form-error" role="alert">
+                {orderError}
+              </p>
+            )}
             <button className="btn btn-primary btn-block" disabled={placing}>
               {placing ? <span className="spinner" aria-hidden /> : null}
               {placing ? 'Placing order…' : 'Place order'}

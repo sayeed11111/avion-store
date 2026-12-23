@@ -1369,3 +1369,44 @@
 .detail-bullets li + li {
   margin-top: 6px;
 }
+
+/* ===== Promo code in the bag ===== */
+.summary-discount {
+  color: var(--success);
+}
+
+.summary-discount dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.summary-discount .text-btn {
+  font-size: 12px;
+}
+
+.promo-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.promo-form .field {
+  min-height: 40px;
+}
+
+.promo-form .btn {
+  min-height: 40px;
+}
+
+.promo-form input {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.promo-form .form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}

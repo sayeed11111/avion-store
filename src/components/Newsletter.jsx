@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '../api.js'
 import { useStore } from '../store/context.js'
 import { isEmail } from '../utils.js'
 import { CheckIcon, MailIcon } from './Icons.jsx'
@@ -11,6 +12,7 @@ export default function Newsletter({
   button = 'Join the studio list',
   placeholder = 'your@email.com',
   success = 'You are on the list — welcome to the studio.',
+  source = 'newsletter',
 }) {
   const { notify } = useStore()
   const [email, setEmail] = useState('')
@@ -23,11 +25,17 @@ export default function Newsletter({
       return
     }
     setState('sending')
-    setTimeout(() => {
-      setState('done')
-      setEmail('')
-      notify(success, 'success')
-    }, 600)
+    api
+      .subscribe(email, source)
+      .then((result) => {
+        setState('done')
+        setEmail('')
+        notify(result.already ? 'You are already on the list — thank you!' : success, 'success')
+      })
+      .catch((error) => {
+        setState('idle')
+        notify(error.message)
+      })
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { baseProducts } from '../data/products.js'
-import { baseOrders } from '../data/orders.js'
+import { api } from '../api.js'
+import { baseProducts, withImage } from '../data/products.js'
 import { StoreContext } from './context.js'
 
 function usePersistentState(key, initial) {
@@ -23,30 +23,44 @@ function usePersistentState(key, initial) {
 }
 
 export function StoreProvider({ children }) {
-  // Pieces added from the admin panel, and stock changes made there.
-  const [customProducts, setCustomProducts] = usePersistentState('avion.customProducts', [])
-  const [stockOverrides, setStockOverrides] = usePersistentState('avion.stock', {})
-  const [removedIds, setRemovedIds] = usePersistentState('avion.removed', [])
+  // The catalog comes from the server; the built-in list shows until it answers.
+  const [products, setProducts] = useState(baseProducts)
+  const [catalogReady, setCatalogReady] = useState(false)
+  // The bag stays in this browser only.
   const [cart, setCart] = usePersistentState('avion.cart', [])
-  const [placedOrders, setPlacedOrders] = usePersistentState('avion.orders', [])
-  const [statusOverrides, setStatusOverrides] = usePersistentState('avion.orderStatus', {})
+  const [promo, setPromo] = usePersistentState('avion.promo', null)
   const [toasts, setToasts] = useState([])
   const toastId = useRef(0)
 
-  const products = useMemo(
-    () =>
-      [...customProducts, ...baseProducts]
-        .filter((p) => !removedIds.includes(p.id))
-        .map((p) => (p.id in stockOverrides ? { ...p, stock: stockOverrides[p.id] } : p)),
-    [customProducts, removedIds, stockOverrides],
-  )
+  const refreshProducts = useCallback(async () => {
+    try {
+      const list = await api.products()
+      setProducts(list.map(withImage))
+    } catch {
+      /* keep the built-in list if the server cannot be reached */
+    } finally {
+      setCatalogReady(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    api
+      .products()
+      .then((list) => alive && setProducts(list.map(withImage)))
+      .catch(() => {})
+      .finally(() => alive && setCatalogReady(true))
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const getProduct = useCallback((id) => products.find((p) => p.id === id), [products])
 
   const notify = useCallback((message, tone = 'default') => {
     const id = ++toastId.current
     setToasts((list) => [...list, { id, message, tone }])
-    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 3200)
+    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 3600)
   }, [])
 
   const dismissToast = useCallback((id) => setToasts((list) => list.filter((t) => t.id !== id)), [])
@@ -71,81 +85,59 @@ export function StoreProvider({ children }) {
   const removeFromCart = useCallback((id) => setCart((items) => items.filter((i) => i.id !== id)), [setCart])
 
   const cartLines = useMemo(
-    () =>
-      cart
-        .map((line) => ({ ...line, product: products.find((p) => p.id === line.id) }))
-        .filter((line) => line.product),
+    () => cart.map((line) => ({ ...line, product: products.find((p) => p.id === line.id) })).filter((line) => line.product),
     [cart, products],
   )
   const cartCount = cartLines.reduce((sum, l) => sum + l.qty, 0)
   const subtotal = cartLines.reduce((sum, l) => sum + l.qty * l.product.price, 0)
+  const discount = promo ? Math.round((subtotal * promo.percent) / 100) : 0
+  const total = subtotal - discount
 
-  const orders = useMemo(
-    () =>
-      [...placedOrders, ...baseOrders].map((o) => (o.id in statusOverrides ? { ...o, status: statusOverrides[o.id] } : o)),
-    [placedOrders, statusOverrides],
+  const applyPromo = useCallback(
+    async (code) => {
+      const result = await api.checkPromo(code)
+      setPromo(result)
+      return result
+    },
+    [setPromo],
   )
+  const clearPromo = useCallback(() => setPromo(null), [setPromo])
 
+  // Sends the bag to the server. The server re-checks prices, stock and the promo code.
   const checkout = useCallback(
-    (customer) => {
-      if (!cartLines.length) return null
-      const allIds = [...placedOrders, ...baseOrders].map((o) => Number(o.id.replace('AV-', '')))
-      const id = 'AV-' + (Math.max(...allIds) + 1)
-      const piece =
-        cartLines.length === 1 ? cartLines[0].product.name : `${cartLines[0].product.name} + ${cartLines.length - 1} more`
-      const order = { id, customer, piece, status: 'Processing', total: subtotal, date: new Date().toISOString().slice(0, 10) }
-      setPlacedOrders((list) => [order, ...list])
-      setStockOverrides((map) => {
-        const next = { ...map }
-        cartLines.forEach((l) => {
-          next[l.id] = Math.max(0, l.product.stock - l.qty)
-        })
-        return next
+    async ({ name, email, address }) => {
+      const order = await api.createOrder({
+        customer: name,
+        email,
+        address,
+        items: cartLines.map((l) => ({ id: l.id, qty: l.qty })),
+        promo: promo?.code,
       })
       setCart([])
+      setPromo(null)
+      refreshProducts()
       return order
     },
-    [cartLines, placedOrders, subtotal, setPlacedOrders, setStockOverrides, setCart],
-  )
-
-  const setOrderStatus = useCallback(
-    (id, status) => setStatusOverrides((map) => ({ ...map, [id]: status })),
-    [setStatusOverrides],
-  )
-
-  const addProduct = useCallback(
-    (product) => setCustomProducts((list) => [product, ...list]),
-    [setCustomProducts],
-  )
-
-  const setStock = useCallback(
-    (id, stock) => setStockOverrides((map) => ({ ...map, [id]: Math.max(0, stock) })),
-    [setStockOverrides],
-  )
-
-  const removeProduct = useCallback(
-    (id) => {
-      setRemovedIds((list) => [...list, id])
-      setCart((items) => items.filter((i) => i.id !== id))
-    },
-    [setRemovedIds, setCart],
+    [cartLines, promo, setCart, setPromo, refreshProducts],
   )
 
   const value = {
     products,
+    catalogReady,
+    refreshProducts,
     getProduct,
     cartLines,
     cartCount,
     subtotal,
+    discount,
+    total,
+    promo,
+    applyPromo,
+    clearPromo,
     addToCart,
     setQty,
     removeFromCart,
     checkout,
-    orders,
-    setOrderStatus,
-    addProduct,
-    setStock,
-    removeProduct,
     toasts,
     notify,
     dismissToast,
@@ -153,4 +145,3 @@ export function StoreProvider({ children }) {
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
-

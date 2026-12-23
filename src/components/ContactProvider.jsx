@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { api } from '../api.js'
 import { useStore } from '../store/context.js'
 import { isEmail } from '../utils.js'
 import { ContactContext } from './contact.js'
@@ -29,12 +30,15 @@ export default function ContactProvider({ children }) {
     setErrors(next)
     if (Object.values(next).some(Boolean)) return
     setSending(true)
-    setTimeout(() => {
-      setSending(false)
-      setOpen(false)
-      setForm({ name: '', email: '', message: '' })
-      notify(`Thanks ${form.name.split(' ')[0]}, our studio will reply within a day.`, 'success')
-    }, 700)
+    api
+      .sendMessage({ type: 'contact', name: form.name, email: form.email, message: form.message })
+      .then(() => {
+        setOpen(false)
+        setForm({ name: '', email: '', message: '' })
+        notify(`Thanks ${form.name.split(' ')[0]}, our studio will reply within a day.`, 'success')
+      })
+      .catch((error) => notify(error.message))
+      .finally(() => setSending(false))
   }
 
   return (

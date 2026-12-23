@@ -113,3 +113,30 @@ export const EyeOffIcon = make(
   </>,
 )
 export const LogoutIcon = make(<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />)
+export const DownloadIcon = make(<path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />)
+export const PrinterIcon = make(
+  <>
+    <path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" />
+    <path d="M7 14h10v7H7z" />
+  </>,
+)
+export const InboxIcon = make(
+  <>
+    <path d="M3 13h5l2 3h4l2-3h5" />
+    <path d="M5 5h14l2 8v6H3v-6l2-8Z" />
+  </>,
+)
+export const UsersIcon = make(
+  <>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5" />
+  </>,
+)
+export const TagIcon = make(
+  <>
+    <path d="M3 12V4h8l10 10-8 8L3 12Z" />
+    <circle cx="7.5" cy="8.5" r="1.5" />
+  </>,
+)
+export const EditIcon = make(<path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4" />)
+export const ReplyIcon = make(<path d="M10 8 4 13l6 5M4 13h11a5 5 0 0 1 5 5v1" />)

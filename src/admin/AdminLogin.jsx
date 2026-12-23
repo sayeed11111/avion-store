@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, LockIcon, EyeIcon, EyeOffIcon } from '../components/Icons.jsx'
-import { MAX_ATTEMPTS, canVerify, checkPassword, readLock, registerFail, signIn } from './auth.js'
+import { api } from '../api.js'
+import { saveToken } from './session.js'
 
 export default function AdminLogin({ onSuccess }) {
   const [password, setPassword] = useState('')
@@ -10,7 +11,7 @@ export default function AdminLogin({ onSuccess }) {
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
   const [shake, setShake] = useState(0)
-  const [lockedFor, setLockedFor] = useState(() => Math.max(0, Math.ceil((readLock().until - Date.now()) / 1000)))
+  const [lockedFor, setLockedFor] = useState(0)
   const inputRef = useRef(null)
 
   // Count down while the form is locked.
@@ -28,30 +29,27 @@ export default function AdminLogin({ onSuccess }) {
       setShake((n) => n + 1)
       return
     }
-    if (!canVerify()) {
-      setError('Open the site over https (or localhost) to sign in.')
-      return
-    }
     setChecking(true)
-    const ok = await checkPassword(password)
-    // Small pause so guessing is slower and the button feedback is visible.
-    await new Promise((r) => setTimeout(r, 450))
-    setChecking(false)
-    if (ok) {
-      signIn(remember)
-      onSuccess()
-      return
-    }
-    const lock = registerFail()
-    setPassword('')
-    setShake((n) => n + 1)
-    inputRef.current?.focus()
-    if (lock.until) {
-      setLockedFor(Math.ceil((lock.until - Date.now()) / 1000))
-      setError('Too many attempts.')
-    } else {
-      const left = MAX_ATTEMPTS - lock.fails
-      setError(`Wrong password. ${left} attempt${left === 1 ? '' : 's'} left.`)
+    try {
+      // The password is checked on the server, which answers with a signed token.
+      const session = await api.login(password, remember)
+      saveToken(session, remember)
+      onSuccess(session.token)
+    } catch (err) {
+      setPassword('')
+      setShake((n) => n + 1)
+      inputRef.current?.focus()
+      if (err.status === 429) {
+        setLockedFor(err.data.retryAfter ?? 300)
+        setError('Too many attempts.')
+      } else if (err.status === 401) {
+        const left = err.data.attemptsLeft
+        setError(left !== undefined ? `Wrong password. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Wrong password.')
+      } else {
+        setError(err.message)
+      }
+    } finally {
+      setChecking(false)
     }
   }
 

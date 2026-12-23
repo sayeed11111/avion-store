@@ -66,7 +66,7 @@ export default function About() {
         <Features />
       </section>
 
-      <Newsletter button="Sign up" />
+      <Newsletter button="Sign up" source="about" />
     </>
   )
 }
