@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, ChevronDown } from './Icons.jsx'
 
-// Filter button with a pop-over list: "Category: All ▾"
-export default function Dropdown({ label, value, options, onChange, align = 'left' }) {
+/*
+  Pill button with a pop-over list, e.g. "Price: Any ▾".
+  - single: `value` is a string, picking an option closes the list (used for sorting)
+  - multiple: `value` is an array, options are checkboxes and the list stays open
+*/
+export default function Dropdown({ label, value, options, onChange, multiple = false, counts, align = 'left', emptyLabel = 'All', onClear }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
-  const current = options.find((o) => o.value === value) ?? options[0]
 
   useEffect(() => {
     if (!open) return
@@ -21,36 +24,59 @@ export default function Dropdown({ label, value, options, onChange, align = 'lef
     }
   }, [open])
 
+  const selected = multiple ? value : [value]
+  const hasValue = multiple ? value.length > 0 : false
+  let summary
+  if (multiple) {
+    summary = !value.length ? emptyLabel : value.length === 1 ? options.find((o) => o.value === value[0])?.label : `${value.length} selected`
+  } else {
+    summary = options.find((o) => o.value === value)?.label ?? options[0]?.label
+  }
+
   return (
     <div className={`dropdown ${open ? 'is-open' : ''}`} ref={ref}>
       <button
         type="button"
-        className={`pill dropdown-btn ${value ? 'has-value' : ''}`}
+        className={`pill dropdown-btn ${hasValue ? 'has-value' : ''}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="muted">{label}:</span> {current.label}
+        <span className="muted">{label}:</span> {summary}
         <ChevronDown width={14} height={14} />
       </button>
-      <ul className={`dropdown-menu align-${align}`} role="listbox" aria-label={label}>
-        {options.map((o) => (
-          <li key={o.value || 'all'}>
-            <button
-              type="button"
-              role="option"
-              aria-selected={o.value === value}
-              tabIndex={open ? 0 : -1}
-              onClick={() => {
-                onChange(o.value)
-                setOpen(false)
-              }}
-            >
-              {o.label}
-              {o.value === value && <CheckIcon width={14} height={14} />}
+      <ul className={`dropdown-menu align-${align}`} role="listbox" aria-label={label} aria-multiselectable={multiple || undefined}>
+        {options.map((o) => {
+          const isOn = selected.includes(o.value)
+          const count = counts?.[o.value]
+          return (
+            <li key={o.value}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={isOn}
+                tabIndex={open ? 0 : -1}
+                className={multiple && !isOn && count === 0 ? 'is-empty' : ''}
+                onClick={() => {
+                  onChange(o.value)
+                  if (!multiple) setOpen(false)
+                }}
+              >
+                {multiple && <span className={`box ${isOn ? 'is-on' : ''}`} aria-hidden />}
+                <span className="option-label">{o.label}</span>
+                {multiple && count !== undefined && <span className="check-count">{count}</span>}
+                {!multiple && isOn && <CheckIcon width={14} height={14} />}
+              </button>
+            </li>
+          )
+        })}
+        {multiple && hasValue && onClear && (
+          <li className="dropdown-foot">
+            <button type="button" tabIndex={open ? 0 : -1} onClick={onClear}>
+              Clear
             </button>
           </li>
-        ))}
+        )}
       </ul>
     </div>
   )

@@ -88,21 +88,26 @@ export default function Carousel({
   }, [autoplay, paused, next, pages])
 
   // Mouse drag (touch already scrolls natively).
+  // Dragging only starts after the mouse really moves, so a normal click on a card
+  // or an "Add to bag" button inside a slide still reaches it.
   const onPointerDown = (e) => {
-    if (e.pointerType !== 'mouse') return
-    const node = trackRef.current
-    drag.current = { active: true, moved: false, x: e.clientX, left: node.scrollLeft }
-    node.classList.add('is-dragging')
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    drag.current = { active: true, moved: false, x: e.clientX, left: trackRef.current.scrollLeft }
   }
   const onPointerMove = (e) => {
     if (!drag.current.active) return
     const dx = e.clientX - drag.current.x
-    if (Math.abs(dx) > 4) drag.current.moved = true
+    if (!drag.current.moved) {
+      if (Math.abs(dx) < 6) return
+      drag.current.moved = true
+      trackRef.current.classList.add('is-dragging')
+    }
     trackRef.current.scrollLeft = drag.current.left - dx
   }
   const endDrag = () => {
     if (!drag.current.active) return
     drag.current.active = false
+    if (!drag.current.moved) return
     const node = trackRef.current
     node.classList.remove('is-dragging')
     const step = stepOf(node, gap)

@@ -25,9 +25,10 @@ export const productTypes = [
 ]
 
 export const priceRanges = [
-  { slug: '0-150', label: '£0 – £150', min: 0, max: 150 },
-  { slug: '150-250', label: '£150 – £250', min: 150, max: 250 },
-  { slug: '250+', label: '£250 +', min: 250, max: Infinity },
+  { slug: '0-150', label: 'Under £150', min: 0, max: 150 },
+  { slug: '150-300', label: '£150 – £300', min: 150, max: 300 },
+  { slug: '300-600', label: '£300 – £600', min: 300, max: 600 },
+  { slug: '600+', label: '£600 and above', min: 600, max: Infinity },
 ]
 
 export const designers = ['Robert Smith', 'Liam Gallagher', 'Biggie Smalls']

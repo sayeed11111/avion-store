@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import Accordion from '../components/Accordion.jsx'
 import Carousel from '../components/Carousel.jsx'
 import { ArrowRight, BagIcon, CheckIcon } from '../components/Icons.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import QtyStepper from '../components/QtyStepper.jsx'
 import Reveal from '../components/Reveal.jsx'
-import { categories, categoryLabel } from '../data/products.js'
+import { categories, categoryLabel, productTypes } from '../data/products.js'
 import { useStore } from '../store/context.js'
 import { formatPrice } from '../utils.js'
 import NotFound from './NotFound.jsx'
@@ -17,6 +18,13 @@ const collectionName = {
   lighting: 'Lighting Collection',
   'plant-pots': 'Garden Collection',
   crockery: 'Table Collection',
+}
+
+const care = {
+  furniture: 'Dust with a soft dry cloth. Re-oil the oak once or twice a year and keep it out of direct heat so the timber stays stable.',
+  sofas: 'Vacuum the suede gently with a soft brush. Blot spills straight away and rotate the cushions every few weeks.',
+  homeware: 'Hand wash in warm water with mild soap. Not suitable for the dishwasher; small glaze variations are part of the firing.',
+  lighting: 'Use a warm LED bulb up to 40W (E27). Wipe the brass with a dry cloth and remove dust from the linen with a soft brush.',
 }
 
 export default function ProductDetail() {
@@ -106,6 +114,59 @@ export default function ProductDetail() {
               View your bag <ArrowRight width={14} height={14} />
             </Link>
           )}
+
+          <Accordion
+            items={[
+              {
+                title: 'Product details',
+                content: (
+                  <dl className="detail-list">
+                    <div>
+                      <dt>Designer</dt>
+                      <dd>{product.designer}</dd>
+                    </div>
+                    <div>
+                      <dt>Category</dt>
+                      <dd>{categoryLabel(product)}</dd>
+                    </div>
+                    <div>
+                      <dt>Type</dt>
+                      <dd>{productTypes.find((t) => t.slug === product.type)?.label ?? 'Studio piece'}</dd>
+                    </div>
+                    <div>
+                      <dt>Material</dt>
+                      <dd>{product.material}</dd>
+                    </div>
+                    <div>
+                      <dt>Size (H × W × D)</dt>
+                      <dd>
+                        {product.dims.height} × {product.dims.width} × {product.dims.depth}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>In the studio</dt>
+                      <dd>{product.stock > 0 ? `${product.stock} available` : 'Sold out'}</dd>
+                    </div>
+                    <div>
+                      <dt>Product code</dt>
+                      <dd className="mono">AV-{product.id.toUpperCase().slice(0, 12)}</dd>
+                    </div>
+                  </dl>
+                ),
+              },
+              { title: 'Materials & care', content: <p>{care[product.type] ?? care.homeware}</p> },
+              {
+                title: 'Delivery & returns',
+                content: (
+                  <ul className="detail-bullets">
+                    <li>Free next-day delivery across the UK on orders placed before 3pm.</li>
+                    <li>Large furniture arrives with two-person white-glove placement.</li>
+                    <li>30-day returns in the original recycled packaging.</li>
+                  </ul>
+                ),
+              },
+            ]}
+          />
         </div>
       </section>
 

@@ -1,41 +1,15 @@
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { FilterIcon } from '../components/Icons.jsx'
+import EmptyState from '../components/EmptyState.jsx'
+import FilterPanel, { ActiveFilters } from '../components/FilterPanel.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import Reveal from '../components/Reveal.jsx'
-import { designers, priceRanges, productTypes } from '../data/products.js'
+import SortSelect from '../components/SortSelect.jsx'
+import { useFilters } from '../filters.js'
 import { useStore } from '../store/context.js'
-import EmptyState from '../components/EmptyState.jsx'
 
-// "All studio pieces" — sidebar with checkbox / radio filters.
+// "All studio pieces" — sidebar with checkbox filters, like the Figma frame.
 export default function StudioPieces() {
   const { products } = useStore()
-  const [params] = useSearchParams()
-  const [types, setTypes] = useState(() => (params.get('type') ? [params.get('type')] : []))
-  const [price, setPrice] = useState('')
-  const [picked, setPicked] = useState([])
-  const [panelOpen, setPanelOpen] = useState(false)
-
-  const toggle = (list, setList, value) =>
-    setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value])
-
-  const reset = () => {
-    setTypes([])
-    setPrice('')
-    setPicked([])
-  }
-
-  const list = useMemo(() => {
-    const range = priceRanges.find((r) => r.slug === price)
-    return products.filter(
-      (p) =>
-        (!types.length || types.includes(p.type)) &&
-        (!picked.length || picked.includes(p.designer)) &&
-        (!range || (p.price >= range.min && p.price < range.max)),
-    )
-  }, [products, types, price, picked])
-
-  const activeCount = types.length + picked.length + (price ? 1 : 0)
+  const f = useFilters(products)
 
   return (
     <div className="container">
@@ -44,71 +18,28 @@ export default function StudioPieces() {
           <span className="eyebrow">All Products</span>
           <h1>All studio pieces</h1>
         </div>
-        <p className="muted intro-count">
-          Showing {list.length} of {products.length} pieces
-        </p>
+        <div className="intro-side">
+          <p className="muted intro-count">
+            Showing {f.list.length} of {products.length} pieces
+          </p>
+          <SortSelect value={f.filters.sort} onChange={f.setSort} />
+        </div>
       </section>
 
       <div className="studio-layout">
-        <aside className={`card filters ${panelOpen ? 'is-open' : ''}`}>
-          <div className="filters-head">
-            <button type="button" className="filters-toggle" onClick={() => setPanelOpen((v) => !v)} aria-expanded={panelOpen}>
-              <FilterIcon />
-              <h2>Filters</h2>
-              {activeCount > 0 && <span className="count-dot">{activeCount}</span>}
-            </button>
-            <button type="button" className="reset-link" onClick={reset} disabled={!activeCount}>
-              Reset
-            </button>
-          </div>
-
-          <div className="filters-body">
-            <fieldset>
-              <legend>Product type</legend>
-              {productTypes.map((t) => (
-                <label key={t.slug} className="check">
-                  <input type="checkbox" checked={types.includes(t.slug)} onChange={() => toggle(types, setTypes, t.slug)} />
-                  <span className="box" />
-                  {t.label}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset>
-              <legend>Price</legend>
-              {priceRanges.map((r) => (
-                <label key={r.slug} className="check radio">
-                  <input type="radio" name="price" checked={price === r.slug} onChange={() => setPrice(r.slug)} onClick={() => price === r.slug && setPrice('')} />
-                  <span className="box" />
-                  {r.label}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset>
-              <legend>Designer</legend>
-              {designers.map((d) => (
-                <label key={d} className="check">
-                  <input type="checkbox" checked={picked.includes(d)} onChange={() => toggle(picked, setPicked, d)} />
-                  <span className="box" />
-                  {d}
-                </label>
-              ))}
-            </fieldset>
-          </div>
-        </aside>
-
+        <FilterPanel f={f} groups={['types', 'prices', 'designers', 'categories']} />
         <div>
-          {list.length ? (
+          <ActiveFilters f={f} />
+          {f.list.length ? (
             <div className="grid-3 studio-grid">
-              {list.map((p, i) => (
+              {f.list.map((p, i) => (
                 <Reveal key={p.id} delay={(i % 3) * 90} variant="zoom-in">
                   <ProductCard product={p} ratio="4 / 3" />
                 </Reveal>
               ))}
             </div>
           ) : (
-            <EmptyState onReset={reset} />
+            <EmptyState onReset={f.reset} />
           )}
         </div>
       </div>

@@ -64,6 +64,10 @@ export default function Header() {
                 {c.label}
               </Link>
             ))}
+            <span className="nav-sep" aria-hidden />
+            <NavLink to="/about" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+              About us
+            </NavLink>
           </nav>
 
           <div className="header-actions">

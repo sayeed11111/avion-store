@@ -33,8 +33,16 @@ Brauzerda `http://localhost:5173` ni oching.
 - Checkout buyurtma yaratadi va u admin paneldagi ro'yxatda chiqadi.
 - Admin panelda qo'shilgan mahsulot do'konda darhol ko'rinadi.
 - Qidiruv: lupa tugmasi yoki `Ctrl + K`.
+- Filtrlar: kategoriya, mahsulot turi, narx oralig'i, dizayner va "In stock" — hammasi checkbox, bir nechtasini birga tanlash mumkin. Tanlangan filtrlar manzilda (URL) saqlanadi.
+- Mahsulot sahifasida: to'liq ma'lumot, parvarish va yetkazib berish bo'limlari.
 - Swiper: strelkalar, nuqtalar, sichqoncha bilan sudrash, telefonda barmoq bilan surish.
 - Animatsiyalar: scroll paytida chiqib kelish, hover, sahifa almashishi, toast xabarlar.
+
+## Admin panel paroli
+
+`/admin` parol bilan yopilgan. Parolni team leaddan so'rang.
+Parolni almashtirish yo'li `src/admin/auth.js` faylining boshida yozilgan.
+Eslatma: saytda server yo'q, shuning uchun bu qulf oddiy tashrif buyuruvchilarni to'xtatadi; admin panelda qilingan o'zgarishlar baribir faqat o'sha brauzerda saqlanadi.
 
 ## Tuzilishi
 

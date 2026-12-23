@@ -1,56 +1,27 @@
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
 import sunlitRoom from '../assets/sunlit-room.png'
 import Dropdown from '../components/Dropdown.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { CloseIcon } from '../components/Icons.jsx'
+import { ActiveFilters } from '../components/FilterPanel.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import Reveal from '../components/Reveal.jsx'
-import { categories, designers, priceRanges, productTypes, sortOptions } from '../data/products.js'
+import SortSelect from '../components/SortSelect.jsx'
+import { filterGroups, useFilters } from '../filters.js'
 import { useStore } from '../store/context.js'
-import { sortProducts } from '../utils.js'
 
 const PAGE = 4
 
-const allOf = (label, list) => [{ value: '', label }, ...list]
+const labels = { categories: 'Category', types: 'Product type', prices: 'Price', designers: 'Studio' }
+const empty = { categories: 'All', types: 'All', prices: 'Any', designers: 'All' }
 
-// "All products" — banner, dropdown filters and "Load more".
+// "All products" — banner, checkbox dropdown filters, sort and "Load more".
 export default function Shop() {
   const { products } = useStore()
-  const [params, setParams] = useSearchParams()
+  const f = useFilters(products)
   const [visible, setVisible] = useState(PAGE)
   const [loading, setLoading] = useState(false)
 
-  const filters = {
-    category: params.get('category') ?? '',
-    type: params.get('type') ?? '',
-    price: params.get('price') ?? '',
-    designer: params.get('designer') ?? '',
-  }
-  const sort = params.get('sort') ?? 'featured'
-
-  const setParam = (key, value) => {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    setParams(next, { replace: true })
-    setVisible(PAGE)
-  }
-
-  const list = useMemo(() => {
-    const range = priceRanges.find((r) => r.slug === filters.price)
-    const filtered = products.filter(
-      (p) =>
-        (!filters.category || p.categories.includes(filters.category)) &&
-        (!filters.type || p.type === filters.type) &&
-        (!filters.designer || p.designer === filters.designer) &&
-        (!range || (p.price >= range.min && p.price < range.max)),
-    )
-    return sortProducts(filtered, sort)
-  }, [products, filters.category, filters.type, filters.designer, filters.price, sort])
-
-  const shown = list.slice(0, visible)
-  const activeCount = Object.values(filters).filter(Boolean).length
+  const shown = f.list.slice(0, visible)
 
   const loadMore = () => {
     setLoading(true)
@@ -69,54 +40,35 @@ export default function Shop() {
 
       <div className="toolbar">
         <div className="toolbar-filters">
-          <Dropdown
-            label="Category"
-            value={filters.category}
-            onChange={(v) => setParam('category', v)}
-            options={allOf('All', categories.map((c) => ({ value: c.slug, label: c.label })))}
-          />
-          <Dropdown
-            label="Product type"
-            value={filters.type}
-            onChange={(v) => setParam('type', v)}
-            options={allOf('All', productTypes.map((t) => ({ value: t.slug, label: t.label })))}
-          />
-          <Dropdown
-            label="Price"
-            value={filters.price}
-            onChange={(v) => setParam('price', v)}
-            options={allOf('Any', priceRanges.map((r) => ({ value: r.slug, label: r.label })))}
-          />
-          <Dropdown
-            label="Studio"
-            value={filters.designer}
-            onChange={(v) => setParam('designer', v)}
-            options={allOf('All', designers.map((d) => ({ value: d, label: d })))}
-          />
-          {activeCount > 0 && (
-            <button
-              type="button"
-              className="clear-btn"
-              onClick={() => {
-                setParams(sort !== 'featured' ? { sort } : {}, { replace: true })
+          {filterGroups.map((g) => (
+            <Dropdown
+              key={g.key}
+              multiple
+              label={labels[g.key]}
+              emptyLabel={empty[g.key]}
+              value={f.filters[g.key]}
+              options={g.options}
+              counts={f.counts[g.key]}
+              onChange={(v) => {
+                f.toggle(g.key, v)
                 setVisible(PAGE)
               }}
-            >
-              <CloseIcon width={14} height={14} /> Clear filters
-            </button>
-          )}
+              onClear={() => f.clearGroup(g.key)}
+            />
+          ))}
+          <button
+            type="button"
+            className={`pill ${f.filters.inStock ? 'is-active' : ''}`}
+            aria-pressed={f.filters.inStock}
+            onClick={() => f.setStock(!f.filters.inStock)}
+          >
+            In stock
+          </button>
         </div>
-        <label className="sort">
-          <span className="muted">Sort by</span>
-          <select className="select" value={sort} onChange={(e) => setParam('sort', e.target.value === 'featured' ? '' : e.target.value)}>
-            {sortOptions.map((o) => (
-              <option key={o.slug} value={o.slug}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SortSelect value={f.filters.sort} onChange={f.setSort} />
       </div>
+
+      <ActiveFilters f={f} />
 
       {shown.length ? (
         <div className="grid-4 shop-grid">
@@ -127,14 +79,14 @@ export default function Shop() {
           ))}
         </div>
       ) : (
-        <EmptyState onReset={() => setParams({}, { replace: true })} />
+        <EmptyState onReset={f.reset} />
       )}
 
       <div className="load-more">
         <p className="muted">
-          Showing {shown.length} of {list.length} pieces
+          Showing {shown.length} of {f.list.length} pieces
         </p>
-        {visible < list.length && (
+        {visible < f.list.length && (
           <button type="button" className="btn btn-soft" onClick={loadMore} disabled={loading}>
             {loading ? <span className="spinner" aria-hidden /> : null}
             {loading ? 'Loading…' : 'Load more pieces'}

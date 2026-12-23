@@ -15,10 +15,13 @@ import {
   TrashIcon,
   TruckIcon,
   BagIcon,
+  LogoutIcon,
 } from '../components/Icons.jsx'
 import Modal from '../components/Modal.jsx'
 import QtyStepper from '../components/QtyStepper.jsx'
 import { ScrollToTop } from '../components/StoreLayout.jsx'
+import AdminLogin from '../admin/AdminLogin.jsx'
+import { isSignedIn, signOut } from '../admin/auth.js'
 import { orderStatuses } from '../data/orders.js'
 import { categories, categoryLabel, designers, productImages, productTypes } from '../data/products.js'
 import { useStore } from '../store/context.js'
@@ -32,7 +35,25 @@ const views = [
 
 const titles = { overview: 'Studio Overview', orders: 'Orders', catalog: 'Catalog' }
 
+// The panel only renders after the studio password is entered.
 export default function Admin() {
+  const [signedIn, setSignedIn] = useState(isSignedIn)
+  const { notify } = useStore()
+
+  if (!signedIn) return <AdminLogin onSuccess={() => setSignedIn(true)} />
+
+  return (
+    <AdminPanel
+      onLogout={() => {
+        signOut()
+        setSignedIn(false)
+        notify('Signed out of the studio panel')
+      }}
+    />
+  )
+}
+
+function AdminPanel({ onLogout }) {
   const { orders, products } = useStore()
   const [params, setParams] = useSearchParams()
   const view = views.some((v) => v.id === params.get('view')) ? params.get('view') : 'overview'
@@ -74,6 +95,10 @@ export default function Admin() {
             <StoreIcon width={16} height={16} />
             View storefront
           </Link>
+          <button type="button" className="nav-logout" onClick={onLogout}>
+            <LogoutIcon width={16} height={16} />
+            Sign out
+          </button>
         </nav>
         <div className="admin-user">
           <span className="avatar">DK</span>
@@ -81,6 +106,9 @@ export default function Admin() {
             <strong>Dilnoza Karimova</strong>
             <small>Studio Manager</small>
           </div>
+          <button type="button" className="icon-btn logout-btn" onClick={onLogout} aria-label="Sign out" title="Sign out">
+            <LogoutIcon width={16} height={16} />
+          </button>
         </div>
       </aside>
 

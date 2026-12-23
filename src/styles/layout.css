@@ -47,7 +47,7 @@
 
 .main-nav {
   display: flex;
-  gap: 26px;
+  gap: 24px;
   font-size: 13.5px;
 }
 
@@ -69,6 +69,13 @@
   transform: scaleX(0);
   transform-origin: right;
   transition: transform 0.35s var(--ease);
+}
+
+.nav-sep {
+  width: 1px;
+  align-self: stretch;
+  margin-block: 6px;
+  background: var(--line-strong);
 }
 
 .main-nav a:hover,
@@ -166,7 +173,7 @@
   transition-delay: calc(var(--i) * 40ms + 80ms);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .main-nav {
     display: none;
   }

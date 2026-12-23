@@ -1,84 +1,68 @@
-import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import EmptyState from '../components/EmptyState.jsx'
+import FilterPanel, { ActiveFilters } from '../components/FilterPanel.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import Reveal from '../components/Reveal.jsx'
-import { categories, sortOptions } from '../data/products.js'
+import SortSelect from '../components/SortSelect.jsx'
+import { categories } from '../data/products.js'
+import { useFilters } from '../filters.js'
 import { useStore } from '../store/context.js'
-import { sortProducts } from '../utils.js'
-import EmptyState from '../components/EmptyState.jsx'
 
-// "All pieces" — category pills + sort.
+// "All pieces" — quick category pills, checkbox filters on the left, sort on the right.
 export default function Catalog() {
   const { products } = useStore()
-  const [params, setParams] = useSearchParams()
-  const category = params.get('category') ?? ''
-  const sort = params.get('sort') ?? 'featured'
-
-  const update = (key, value) => {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    setParams(next)
-  }
-
-  const list = useMemo(
-    () => sortProducts(products.filter((p) => !category || p.categories.includes(category)), sort),
-    [products, category, sort],
-  )
-  const current = categories.find((c) => c.slug === category)
+  const f = useFilters(products)
+  const picked = f.filters.categories
+  const single = picked.length === 1 ? categories.find((c) => c.slug === picked[0]) : null
 
   return (
     <div className="container">
       <section className="card page-intro">
         <div>
           <span className="eyebrow">Studio Collection</span>
-          <h1>{current ? current.pill : 'All pieces'}</h1>
+          <h1>{single ? single.pill : 'All pieces'}</h1>
           <p className="lead">Sculpted oak furniture, kiln-fired ceramics, and warm lighting crafted for everyday living.</p>
         </div>
         <p className="muted intro-count">
-          Showing {list.length} piece{list.length === 1 ? '' : 's'}
+          Showing {f.list.length} of {products.length} pieces
         </p>
       </section>
 
       <div className="toolbar">
         <div className="toolbar-filters pills-scroll">
-          <button type="button" className={`pill ${!category ? 'is-active' : ''}`} onClick={() => update('category', '')}>
+          <button type="button" className={`pill ${!picked.length ? 'is-active' : ''}`} onClick={() => f.clearGroup('categories')}>
             All pieces
           </button>
           {categories.map((c) => (
             <button
               key={c.slug}
               type="button"
-              className={`pill ${category === c.slug ? 'is-active' : ''}`}
-              onClick={() => update('category', c.slug)}
+              className={`pill ${picked.includes(c.slug) ? 'is-active' : ''}`}
+              onClick={() => (picked.length === 1 && picked[0] === c.slug ? f.clearGroup('categories') : f.setOnly('categories', c.slug))}
             >
               {c.pill}
             </button>
           ))}
         </div>
-        <label className="sort">
-          <span className="muted">Sort by</span>
-          <select className="select" value={sort} onChange={(e) => update('sort', e.target.value === 'featured' ? '' : e.target.value)}>
-            {sortOptions.map((o) => (
-              <option key={o.slug} value={o.slug}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SortSelect value={f.filters.sort} onChange={f.setSort} />
       </div>
 
-      {list.length ? (
-        <div className="grid-3 catalog-grid" key={category + sort}>
-          {list.map((p, i) => (
-            <Reveal key={p.id} delay={(i % 3) * 100}>
-              <ProductCard product={p} subtitle ratio="4 / 3" />
-            </Reveal>
-          ))}
+      <div className="studio-layout">
+        <FilterPanel f={f} />
+        <div>
+          <ActiveFilters f={f} />
+          {f.list.length ? (
+            <div className="grid-3 catalog-grid">
+              {f.list.map((p, i) => (
+                <Reveal key={p.id} delay={(i % 3) * 90}>
+                  <ProductCard product={p} subtitle ratio="4 / 3" />
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <EmptyState onReset={f.reset} />
+          )}
         </div>
-      ) : (
-        <EmptyState onReset={() => setParams({})} />
-      )}
+      </div>
     </div>
   )
 }
