@@ -25,7 +25,7 @@ Brauzerda `http://localhost:5173` ni oching.
 | `/kiln-collection` | Kolleksiya landing sahifasi (o'z menyusi bilan) |
 | `/about` | Biz haqimizda |
 | `/our-story` | Bizning tariximiz (sanaydigan raqamlar bilan) |
-| `/admin` | Admin panel (parol bilan): statistika va grafiklar, buyurtmalar, mijozlar, xabarlar, katalog, promo-kodlar |
+| `/admin` | Admin panel (login va parol bilan): statistika va grafiklar, buyurtmalar, mijozlar, xabarlar, katalog, promo-kodlar |
 
 ## Nimalar ishlaydi
 
@@ -41,7 +41,7 @@ Brauzerda `http://localhost:5173` ni oching.
 
 ## Admin panel
 
-`/admin` parol bilan yopilgan (parolni team leaddan so'rang). Parol **serverda** tekshiriladi, admin ma'lumotlari faqat imzolangan token bilan ochiladi.
+`/admin` login va parol bilan yopilgan (ularni team leaddan so'rang). Login va parol **serverda** tekshiriladi, admin ma'lumotlari faqat imzolangan token bilan ochiladi.
 
 Bo'limlar:
 - **Overview** — 30 kunlik tushum, ochiq buyurtmalar, o'rtacha chek, kam qolgan mahsulotlar; kunlik tushum grafigi (7/30 kun, jadval ko'rinishi) va eng ko'p sotilganlar.
@@ -58,7 +58,7 @@ Bo'limlar:
 - Vercel'da baza: **Upstash Redis** (kalitlar `avion:` bilan boshlanadi).
 - Kompyuterda (`npm run dev`) API o'sha kod bilan ishlaydi, lekin baza o'rniga `.data/dev-db.json` faylini ishlatadi — internet shart emas.
 
-Vercel'dagi kerakli o'zgaruvchilar: `KV_REST_API_URL`, `KV_REST_API_TOKEN` (Upstash ulanganda o'zi qo'shiladi), `ADMIN_PASSWORD`, `ADMIN_SECRET`. Preview deploy'lar uchun `AVION_DB_PREFIX=avion-preview:` — sinov ma'lumotlari asosiylariga aralashmaydi.
+Vercel'dagi kerakli o'zgaruvchilar: `KV_REST_API_URL`, `KV_REST_API_TOKEN` (Upstash ulanganda o'zi qo'shiladi), `ADMIN_PASSWORD`, `ADMIN_SECRET`, loginni almashtirish kerak bo'lsa `ADMIN_LOGIN` (ixtiyoriy). Preview deploy'lar uchun `AVION_DB_PREFIX=avion-preview:` — sinov ma'lumotlari asosiylariga aralashmaydi.
 
 ## Tuzilishi
 

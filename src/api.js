@@ -34,7 +34,7 @@ export const api = {
   createOrder: (order) => request('orders', { method: 'POST', body: order }),
   sendMessage: (message) => request('messages', { method: 'POST', body: message }),
   subscribe: (email, source) => request('subscribe', { method: 'POST', body: { email, source } }),
-  login: (password, remember) => request('admin/login', { method: 'POST', body: { password, remember } }),
+  login: (login, password, remember) => request('admin/login', { method: 'POST', body: { login, password, remember } }),
 
   admin: (token) => ({
     data: () => request('admin/data', { token }),

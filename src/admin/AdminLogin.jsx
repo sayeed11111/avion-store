@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, LockIcon, EyeIcon, EyeOffIcon } from '../components/Icons.jsx'
+import { ArrowRight, LockIcon, EyeIcon, EyeOffIcon, UserIcon } from '../components/Icons.jsx'
 import { api } from '../api.js'
 import { saveToken } from './session.js'
 
 export default function AdminLogin({ onSuccess }) {
+  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
+  // Which field the error points at: 'login', 'password' or 'both'.
+  const [errorOn, setErrorOn] = useState('')
   const [checking, setChecking] = useState(false)
   const [shake, setShake] = useState(0)
   const [lockedFor, setLockedFor] = useState(0)
+  const loginRef = useRef(null)
   const inputRef = useRef(null)
 
   // Count down while the form is locked.
@@ -24,15 +28,18 @@ export default function AdminLogin({ onSuccess }) {
   const submit = async (e) => {
     e.preventDefault()
     if (lockedFor > 0 || checking) return
-    if (!password) {
-      setError('Enter the studio password.')
+    const fail = (message, on, focus) => {
+      setError(message)
+      setErrorOn(on)
       setShake((n) => n + 1)
-      return
+      focus?.current?.focus()
     }
+    if (!login.trim()) return fail('Enter your login.', 'login', loginRef)
+    if (!password) return fail('Enter your password.', 'password', inputRef)
     setChecking(true)
     try {
-      // The password is checked on the server, which answers with a signed token.
-      const session = await api.login(password, remember)
+      // The login and password are checked on the server, which answers with a signed token.
+      const session = await api.login(login, password, remember)
       saveToken(session, remember)
       onSuccess(session.token)
     } catch (err) {
@@ -42,11 +49,14 @@ export default function AdminLogin({ onSuccess }) {
       if (err.status === 429) {
         setLockedFor(err.data.retryAfter ?? 300)
         setError('Too many attempts.')
+        setErrorOn('')
       } else if (err.status === 401) {
         const left = err.data.attemptsLeft
-        setError(left !== undefined ? `Wrong password. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Wrong password.')
+        setError(left !== undefined ? `Wrong login or password. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Wrong login or password.')
+        setErrorOn('both')
       } else {
         setError(err.message)
+        setErrorOn('')
       }
     } finally {
       setChecking(false)
@@ -54,6 +64,7 @@ export default function AdminLogin({ onSuccess }) {
   }
 
   const locked = lockedFor > 0
+  const invalid = (field) => Boolean(error) && !locked && (errorOn === field || errorOn === 'both')
 
   return (
     <div className="login-page">
@@ -68,16 +79,42 @@ export default function AdminLogin({ onSuccess }) {
           <LockIcon width={22} height={22} />
         </span>
         <h1>Studio sign in</h1>
-        <p className="muted">The admin panel is for the Avion team. Enter the studio password to continue.</p>
+        <p className="muted">The admin panel is for the Avion team. Enter your login and password to continue.</p>
 
         <form onSubmit={submit} noValidate className="stack-form">
           <label>
+            <span className="label">Login</span>
+            <div className={`field ${invalid('login') ? 'is-invalid' : ''}`}>
+              <UserIcon width={16} height={16} />
+              <input
+                ref={loginRef}
+                type="text"
+                name="username"
+                value={login}
+                onChange={(e) => {
+                  setLogin(e.target.value)
+                  setError('')
+                }}
+                placeholder="Your login"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoFocus
+                disabled={locked}
+                aria-invalid={invalid('login') || undefined}
+                aria-describedby="login-error"
+              />
+            </div>
+          </label>
+
+          <label>
             <span className="label">Password</span>
-            <div className={`field ${error && !locked ? 'is-invalid' : ''}`}>
+            <div className={`field ${invalid('password') ? 'is-invalid' : ''}`}>
               <LockIcon width={16} height={16} />
               <input
                 ref={inputRef}
                 type={show ? 'text' : 'password'}
+                name="password"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value)
@@ -85,8 +122,8 @@ export default function AdminLogin({ onSuccess }) {
                 }}
                 placeholder="••••••••"
                 autoComplete="current-password"
-                autoFocus
                 disabled={locked}
+                aria-invalid={invalid('password') || undefined}
                 aria-describedby="login-error"
               />
               <button type="button" className="eye-btn" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'}>

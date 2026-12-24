@@ -1,6 +1,6 @@
 // Every /api request lands here (see api/router.js and vercel.json).
 import { categories, orderStatuses, productTypes } from '../shared/catalog.js'
-import { checkPassword, issueToken, verifyToken } from './auth.js'
+import { checkLogin, issueToken, verifyToken } from './auth.js'
 import { exec, hgetallJson, key, pairs, redis, usingRemote } from './db.js'
 import { ensureSeeded } from './seed.js'
 
@@ -175,10 +175,10 @@ const routes = {
     const k = key(`login-fails:${clientIp(request)}`)
     const fails = Number((await redis('GET', k)) ?? 0)
     if (fails >= 5) throw new HttpError(429, 'Too many attempts. Try again in 5 minutes.', { retryAfter: 300 })
-    const { password, remember } = await body(request)
-    if (!checkPassword(password)) {
+    const { login, password, remember } = await body(request)
+    if (!checkLogin(login, password)) {
       const [n] = await exec([['INCR', k], ['EXPIRE', k, '300']])
-      throw new HttpError(401, 'Wrong password', { attemptsLeft: Math.max(0, 5 - n) })
+      throw new HttpError(401, 'Wrong login or password', { attemptsLeft: Math.max(0, 5 - n) })
     }
     await redis('DEL', k)
     return json(issueToken(Boolean(remember)))
